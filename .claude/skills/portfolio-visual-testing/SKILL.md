@@ -65,16 +65,15 @@ This skill covers the Playwright half. The gate itself, pipeline and rollback:
 
 ```
 npx playwright install chromium   # once
-npm run dev                        # terminal 1 (takes 5173)
-npm run test:visual                # terminal 2
+npm run test:visual
 npx playwright show-report         # after a failure
 ```
 
-Port trap: `playwright.config.js` declares `webServer: { command: "npm run dev", port: 5174 }`
-with `reuseExistingServer` locally, but `vite.config.js` serves on 5173 without `strictPort`. On a
-cold start Playwright's spawned server takes the free 5173 and nothing binds 5174, so the run
-times out. With your server already on 5173, the spawned one increments to 5174 and the tests run
-against it. `npx vite --port 5174` also works. The preview specs hardcode 5173.
+The specs load `localhost:5174`. `playwright.config.js` starts its own server there with
+`npm run dev -- --port 5174 --strictPort`, or reuses one already on 5174 locally, so a dev server
+you keep on 5173 is untouched. Locally, whatever already answers on 5174 is reused, even if it is
+not this app; with `CI` set, an occupied 5174 fails the run at startup. The preview specs hardcode
+5173.
 
 The dev server uses your local env, so `VITE_API_URL` leaks into the screenshots. Local backend,
 prod and fallback content render differently; keep the target the same for baseline generation and
@@ -152,7 +151,7 @@ npm run update-baseline   # = playwright test --update-snapshots tests/playwrigh
 npm run test:visual       # confirm green
 ```
 
-Dev server on 5173 first, as in section 2. `npm run update-baseline -- -g "recruiter"` refreshes
+Playwright starts the server, as in section 2. `npm run update-baseline -- -g "recruiter"` refreshes
 half the matrix. Missing snapshots are created from the actuals.
 
 ## 7. Adding coverage
@@ -178,5 +177,5 @@ Behavior spec: `tests/in-the-wild-filter.spec.ts` (4 tests, both modes, no scree
 `/in-the-wild` grid settles at opacity 1 with no held `fill: forwards` animation, after a normal
 filter change and after a click that returns to the shown filter mid fade-out. It sets
 `reducedMotion: 'no-preference'`, because the fade only runs on the animated path. It is not part
-of `test:visual`; run it with `npx playwright test tests/in-the-wild-filter.spec.ts`, dev server on
-5173 first as in section 2.
+of `test:visual`; run it with `npx playwright test tests/in-the-wild-filter.spec.ts`;
+Playwright starts the server.
