@@ -13,6 +13,13 @@ const pill = (page: Page, label: string) =>
 const gridOpacity = (page: Page) =>
   page.locator('.sd-grid').evaluate(g => getComputedStyle(g).opacity);
 
+// Settled means no animation is left on the grid. Sampling opacity earlier passes on a broken
+// swap, since it still reads 1 right after the click. Checking for "all finished" is not enough
+// either: that also holds between the fade-out finishing and the fade-in starting, at opacity 0.
+// A grid stuck on the fade-out's forwards fill never settles.
+const settled = (page: Page) =>
+  page.locator('.sd-grid').evaluate(g => g.getAnimations().length === 0);
+
 // fill: 'forwards' animations still applied to the grid after it settles
 const heldAnimations = (page: Page) =>
   page.locator('.sd-grid').evaluate(g =>
@@ -32,7 +39,8 @@ test.describe('in-the-wild filter swap', () => {
         await open(page, mode);
         await pill(page, 'Recs').click();
         await expect(page.locator('.sd-grid')).toHaveAttribute('data-filter', 'rec');
-        await expect.poll(() => gridOpacity(page)).toBe('1');
+        await expect.poll(() => settled(page), { timeout: 3000 }).toBe(true);
+        expect(await gridOpacity(page)).toBe('1');
         expect(await heldAnimations(page)).toBe(0);
       });
 
@@ -48,7 +56,8 @@ test.describe('in-the-wild filter swap', () => {
           byLabel('All').click();
         });
         await expect(page.locator('.sd-grid')).toHaveAttribute('data-filter', 'all');
-        await expect.poll(() => gridOpacity(page), { timeout: 2000 }).toBe('1');
+        await expect.poll(() => settled(page), { timeout: 3000 }).toBe(true);
+        expect(await gridOpacity(page)).toBe('1');
         expect(await heldAnimations(page)).toBe(0);
       });
     });
