@@ -38,7 +38,9 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: "npm run dev",
+    // the specs hardcode 5174; vite.config.js defaults to 5173, so pin the port here.
+    // --strictPort stops the spawned server drifting to 5175 if 5174 is taken.
+    command: "npm run dev -- --port 5174 --strictPort",
     port: 5174,
     reuseExistingServer: !process.env.CI,
   },
